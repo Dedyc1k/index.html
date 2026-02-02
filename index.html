@@ -1,0 +1,239 @@
+@keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-120px); opacity: 0; }
+        }
+        .damage-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 24px;
+            color: #ff4b2b;
+            pointer-events: none;
+            animation: floatUp 0.7s forwards;
+            text-shadow: 2px 2px 0px black;
+        <!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>RPG</title>
+    <style>
+        body { 
+            background: #1a1a1a; 
+            color: white; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            text-align: center; 
+            padding-top: 30px;
+            user-select: none; /* Чтобы текст не выделялся при кликах */
+        }
+        
+        .header { margin-bottom: 20px; font-size: 24px; color: #ffd700; text-shadow: 1px 1px 2px black; }
+
+        .hp-container {
+            width: 350px;
+            height: 25px;
+            background: #333;
+            margin: 15px auto;
+            border-radius: 12px;
+            border: 3px solid #555;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #hp-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff4b2b, #ff416c);
+            transition: width 0.15s ease-out;
+        }
+
+        .monster-img { 
+            width: 220px; 
+            height: 220px;
+            object-fit: contain;
+            cursor: pointer; 
+            transition: transform 0.05s; 
+            filter: drop-shadow(0 0 10px rgba(255,0,0,0.3));
+        }
+        .monster-img:active { transform: scale(0.92); }
+
+        .shop {
+            margin-top: 25px;
+            padding: 20px;
+            background: #252525;
+            display: inline-flex;
+            gap: 15px;
+            border-radius: 15px;
+            border: 1px solid #444;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .upgrade-card { display: flex; flex-direction: column; gap: 10px; }
+
+        button {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover:not(:disabled) { background: #45a049; transform: translateY(-2px); }
+        button:disabled { background: #555; cursor: not-allowed; opacity: 0.6; }
+
+        /* Анимация урона */
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-120px); opacity: 0; }
+        }
+        .damage-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 24px;
+            color: #ff4b2b;
+            pointer-events: none;
+            animation: floatUp 0.7s forwards;
+            text-shadow: 2px 2px 0px black;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        💰 Золото: <span id="gold-text">0</span> | 
+        ⚔️ Урон: <span id="dmg-text">10</span>
+    </div>
+
+    <h2 id="monster-name">Монстр 1 уровня</h2>
+    
+    <div style="position: relative; display: inline-block;">
+        <img src="монстряка.jpg" id="monster-pic" class="monster-img" onclick="hit(event)" alt="Монстр">
+    </div>
+
+    <div class="hp-container">
+        <div id="hp-fill"></div>
+    </div>
+    
+    <div style="font-size: 18px; margin-bottom: 10px;">
+        HP: <span id="hp-text">100</span> / <span id="hp-max">100</span>
+    </div>
+
+    <div class="shop">
+        <div class="upgrade-card">
+            <span>🗡️ Оружие (+5 клик)</span>
+            <button id="upg-click" onclick="buyUpgrade('click')">Цена: 50</button>
+        </div>
+        <div class="upgrade-card">
+            <span>🤖 Наемник (+2 авто)</span>
+            <button id="upg-auto" onclick="buyUpgrade('auto')">Цена: 100</button>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px;">
+        <button onclick="resetGame()" style="background: #777; padding: 5px 10px; font-size: 10px;">Сбросить прогресс</button>
+    </div>
+
+    <script>
+        // Состояние игры
+        let state = {
+            gold: 0,
+            damage: 10,
+            autoDmg: 0,
+            level: 1,
+            hp: 100,
+            maxHp: 100,
+            costs: { click: 50, auto: 100 }
+        };
+
+        // Загрузка сохранения
+        const saved = localStorage.getItem('rpgClickerSave');
+        if (saved) state = JSON.parse(saved);
+
+        function hit(e) {
+            dealDamage(state.damage);
+            spawnDamageText(e.pageX, e.pageY, state.damage);
+        }
+
+        function dealDamage(amount) {
+            state.hp -= amount;
+            if (state.hp <= 0) {
+                state.gold += Math.floor(10 * Math.pow(1.15, state.level));
+                nextLevel();
+            }
+            updateUI();
+            saveGame();
+        }
+
+        function nextLevel() {
+            state.level++;
+            state.maxHp = Math.floor(100 * Math.pow(1.25, state.level - 1));
+            state.hp = state.maxHp;
+            
+            // Меняем цвет монстра каждые 3 уровня
+            document.getElementById('monster-pic').style.filter = `hue-rotate(${state.level * 45}deg) drop-shadow(0 0 10px rgba(255,0,0,0.5))`;
+        }
+
+        function buyUpgrade(type) {
+            if (state.gold >= state.costs[type]) {
+                state.gold -= state.costs[type];
+                if (type === 'click') {
+                    state.damage += 5;
+                    state.costs.click = Math.floor(state.costs.click * 1.6);
+                } else {
+                    state.autoDmg += 2;
+                    state.costs.auto = Math.floor(state.costs.auto * 1.8);
+                }
+                updateUI();
+                saveGame();
+            }
+        }
+
+        function spawnDamageText(x, y, val) {
+            const txt = document.createElement('div');
+            txt.className = 'damage-text';
+            txt.innerText = `-${val}`;
+            txt.style.left = `${x - 20}px`;
+            txt.style.top = `${y - 20}px`;
+            document.body.appendChild(txt);
+            setTimeout(() => txt.remove(), 700);
+        }
+
+        function updateUI() {
+            document.getElementById('gold-text').innerText = Math.floor(state.gold);
+            document.getElementById('dmg-text').innerText = `${state.damage} (+${state.autoDmg}/с)`;
+            document.getElementById('hp-text').innerText = Math.ceil(state.hp);
+            document.getElementById('hp-max').innerText = state.maxHp;
+            document.getElementById('monster-name').innerText = `Монстр ${state.level} уровня`;
+            
+            const percent = (state.hp / state.maxHp) * 100;
+            document.getElementById('hp-fill').style.width = percent + "%";
+
+            document.getElementById('upg-click').innerText = `Купить: ${state.costs.click}💰`;
+            document.getElementById('upg-click').disabled = state.gold < state.costs.click;
+            
+            document.getElementById('upg-auto').innerText = `Купить: ${state.costs.auto}💰`;
+            document.getElementById('upg-auto').disabled = state.gold < state.costs.auto;
+        }
+
+        function saveGame() {
+            localStorage.setItem('rpgClickerSave', JSON.stringify(state));
+        }
+
+        function resetGame() {
+            if(confirm("Обнулить всё золото и уровни?")) {
+                localStorage.removeItem('rpgClickerSave');
+                location.reload();
+            }
+        }
+
+        // Авто-урон (раз в секунду)
+        setInterval(() => {
+            if (state.autoDmg > 0) dealDamage(state.autoDmg / 10); 
+        }, 100); // Обновляем чаще для плавности полоски
+
+        // Инициализация
+        updateUI();
+    </script>
+</body>
+</html>
